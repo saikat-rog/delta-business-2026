@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StateModal } from './StateModal';
 import { OurPartnersGrid } from './OurPartnersGrid';
 import { LogisticsMarquee } from './LogisticsMarquee';
+import { VideoSection } from './VideoSection';
 
 interface ServiceTabsAndEstimateProps {
   currentState: string;
@@ -261,7 +262,9 @@ export const ServiceTabsAndEstimate: React.FC<ServiceTabsAndEstimateProps> = ({
       {/* Our Partners - Fixed Grid of Mobility & Logistics Brands */}
       <OurPartnersGrid />
 
-      {/* PARTNER VEHICLES ATTACHED & OPERATING ACROSS LEADING MOBILITY & LOGISTICS ECOSYSTEMS Section (Right after Our Partners) */}
+      <VideoSection />
+
+      {/* Partner vehicles attached across mobility and logistics networks */}
       <LogisticsMarquee />
 
       {/* Driver Partner Benefits Carousel Section */}

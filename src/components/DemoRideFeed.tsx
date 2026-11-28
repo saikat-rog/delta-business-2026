@@ -46,7 +46,7 @@ export function DemoRideFeed({ unlocked, onRecharge }: { unlocked: boolean; onRe
   return (
     <section aria-labelledby="demo-rides-title" className="mt-5">
       <div className="relative min-h-[230px]">
-        <div inert={!unlocked} className={unlocked ? '' : 'pointer-events-none select-none blur-[2px]'}>
+        <div inert={!unlocked} className={unlocked ? '' : 'pointer-events-none select-none blur-[3.5px]'}>
           {orders.map((order) => {
             const ride = { ...order, remaining: Math.ceil((order.expiresAt - now) / 1000) };
             return (
