@@ -11,9 +11,10 @@ import {
 
 interface StatusPageProps {
   onNavigate: (path: string) => void;
+  onSignIn: (phone: string) => void;
 }
 
-export const StatusPage: React.FC<StatusPageProps> = ({ onNavigate }) => {
+export const StatusPage: React.FC<StatusPageProps> = ({ onNavigate, onSignIn }) => {
   const [phoneInput, setPhoneInput] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string>('');
 
@@ -55,7 +56,7 @@ export const StatusPage: React.FC<StatusPageProps> = ({ onNavigate }) => {
     }
 
     setStoredDriverPhone(cleanPhone);
-    onNavigate('/profile');
+    onSignIn(cleanPhone);
   };
 
   return (

@@ -12,8 +12,17 @@ import { UserIcon } from './components/Icons';
 
 const DRIVER_SESSION_KEY = 'smart_driver_logged_in_phone';
 
+function isDriverPage(path: string): path is '/profile' | '/earnings' | '/my-rides' {
+  return path === '/profile' || path === '/earnings' || path === '/my-rides';
+}
+
+function hasDriverSession(): boolean {
+  const phone = getStoredDriverPhone();
+  return Boolean(phone && sessionStorage.getItem(DRIVER_SESSION_KEY) === phone);
+}
+
 function getPathFromLocation(): string {
-  const path = window.location.pathname.toLowerCase();
+  const path = window.location.pathname.toLowerCase().replace(/\/+$/, '');
   if (path === '/earnings') return '/earnings';
   if (path === '/my-rides') return '/my-rides';
   if (path.startsWith('/register')) return '/register';
@@ -23,7 +32,7 @@ function getPathFromLocation(): string {
   if (path.startsWith('/profile')) return '/profile';
 
   // Also support hash fallback (e.g. #/register)
-  const hash = window.location.hash.toLowerCase().replace('#', '');
+  const hash = window.location.hash.toLowerCase().replace('#', '').replace(/\/+$/, '');
   if (hash === '/earnings') return '/earnings';
   if (hash === '/my-rides') return '/my-rides';
   if (hash.startsWith('/register')) return '/register';
@@ -54,9 +63,9 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const phone = getStoredDriverPhone();
-    if (currentPath === '/profile' && phone) {
-      localStorage.setItem(DRIVER_SESSION_KEY, phone);
+    if (isDriverPage(currentPath) && !hasDriverSession()) {
+      window.history.replaceState(window.history.state, '', '/login');
+      setCurrentPath('/login');
     }
     if (currentPath === '/login' && /^\/status\/?$/i.test(window.location.pathname)) {
       window.history.replaceState(window.history.state, '', `/login${window.location.search}`);
@@ -94,19 +103,15 @@ export const App: React.FC = () => {
     }
     window.history.pushState({}, '', path);
     const basePath = path.split('?')[0].toLowerCase();
-    const phone = getStoredDriverPhone();
-    if (basePath === '/profile' && phone) {
-      localStorage.setItem(DRIVER_SESSION_KEY, phone);
-    }
     setCurrentPath(basePath);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   if (currentPath === '/register') {
     const phone = getStoredDriverPhone();
-    if (phone && localStorage.getItem(DRIVER_SESSION_KEY) === phone) {
+    if (phone && hasDriverSession()) {
       const logOutAndApply = () => {
-        localStorage.removeItem(DRIVER_SESSION_KEY);
+        sessionStorage.removeItem(DRIVER_SESSION_KEY);
         localStorage.removeItem('smart_driver_phone');
         localStorage.removeItem('smart_driver_id');
         localStorage.removeItem('smart_driver_profile_name');
@@ -158,16 +163,23 @@ export const App: React.FC = () => {
     return <StatusDetailsPage onNavigate={handleNavigate} />;
   }
 
-  if (currentPath === '/login') {
-    return <StatusPage onNavigate={handleNavigate} />;
+  if (currentPath === '/login' || (isDriverPage(currentPath) && !hasDriverSession())) {
+    return <StatusPage onNavigate={handleNavigate} onSignIn={(phone) => {
+      sessionStorage.setItem(DRIVER_SESSION_KEY, phone);
+      handleNavigate('/profile');
+    }} />;
   }
 
   if (currentPath === '/admin') {
     return <AdminPage onNavigate={handleNavigate} />;
   }
 
-  if (currentPath === '/profile' || currentPath === '/earnings' || currentPath === '/my-rides') {
-    return <ProfilePage key={currentPath} onNavigate={handleNavigate} view={currentPath} />;
+  if (isDriverPage(currentPath)) {
+    return <ProfilePage key={currentPath} onNavigate={handleNavigate} view={currentPath} onSwitchAccount={() => {
+      sessionStorage.removeItem(DRIVER_SESSION_KEY);
+      removeDriverToken();
+      handleNavigate('/login');
+    }} />;
   }
 
   return (

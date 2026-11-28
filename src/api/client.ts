@@ -935,6 +935,7 @@ export async function updateAdminFeeSettings(fees: {
 export interface VideoSettingsResponse {
   success: boolean;
   video_url: string;
+  video_urls?: string[];
   message?: string;
 }
 
@@ -956,7 +957,7 @@ export async function getAdminVideoSettings(): Promise<VideoSettingsResponse> {
   return parseJsonResponse<VideoSettingsResponse>(res);
 }
 
-export async function updateAdminVideoSettings(videoUrl: string): Promise<VideoSettingsResponse> {
+export async function updateAdminVideoSettings(videoUrls: string[]): Promise<VideoSettingsResponse> {
   const token = getAdminToken();
   const res = await resilientFetch('/admin/settings/video', {
     method: 'PATCH',
@@ -964,7 +965,7 @@ export async function updateAdminVideoSettings(videoUrl: string): Promise<VideoS
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ video_url: videoUrl }),
+    body: JSON.stringify({ video_urls: videoUrls }),
   });
   return parseJsonResponse<VideoSettingsResponse>(res);
 }

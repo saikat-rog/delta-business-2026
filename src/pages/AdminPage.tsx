@@ -40,7 +40,15 @@ interface AdminPageProps {
   onNavigate: (path: string) => void;
 }
 
+const dashboardTabs = [
+  { id: 'applications', label: 'Driver Applications' },
+  { id: 'loans', label: 'Loan Applications' },
+  { id: 'fees', label: 'Fee Settings' },
+  { id: 'content', label: 'Website Content' },
+] as const;
+
 export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
+  const [activeTab, setActiveTab] = useState<(typeof dashboardTabs)[number]['id']>('applications');
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
@@ -75,7 +83,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const [regFeeInput, setRegFeeInput] = useState<number>(3000);
   const [subFeeInput, setSubFeeInput] = useState<number>(2000);
   const [savingFees, setSavingFees] = useState<boolean>(false);
-  const [videoUrlInput, setVideoUrlInput] = useState<string>('');
+  const [reelLinks, setReelLinks] = useState<string[]>(['']);
   const [savingVideo, setSavingVideo] = useState<boolean>(false);
 
   useEffect(() => {
@@ -108,7 +116,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
         setRegFeeInput(feesRes.registration_fee || 3000);
         setSubFeeInput(feesRes.subscription_fee || 2000);
       }
-      if (videoRes.success) setVideoUrlInput(videoRes.video_url || '');
+      if (videoRes.success) {
+        const links = videoRes.video_urls ?? [videoRes.video_url ?? ''];
+        setReelLinks(links.length ? links : ['']);
+      }
     } catch {
       setErrorMsg('Failed to load dashboard data');
     } finally {
@@ -120,24 +131,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     e.preventDefault();
     setErrorMsg('');
     setSuccessMsg('');
-    const value = videoUrlInput.trim();
-    if (value) {
-      try {
-        const parsed = new URL(value);
-        if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error();
-      } catch {
-        setErrorMsg('Please enter a valid http:// or https:// video link.');
-        return;
-      }
-    }
+    const urls = reelLinks.map((link) => link.trim()).filter(Boolean);
 
     setSavingVideo(true);
     try {
-      const res = await updateAdminVideoSettings(value);
-      if (!res.success) throw new Error(res.message || 'Failed to update video link.');
-      setVideoUrlInput(res.video_url || '');
-      setSuccessMsg(value ? 'Website video updated successfully.' : 'Website video section hidden.');
-      setTimeout(() => setSuccessMsg(''), 5000);
+      const res = await updateAdminVideoSettings(urls);
+      if (!res.success || !Array.isArray(res.video_urls)) throw new Error(res.message || 'Failed to save homepage reels.');
+      setReelLinks(res.video_urls.length ? res.video_urls : ['']);
+      setSuccessMsg(urls.length ? 'Homepage reels saved.' : 'Homepage reels hidden.');
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to update video link.');
     } finally {
@@ -169,7 +170,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
 
       if (res.success) {
         setSuccessMsg(`✓ Fees updated! Registration Fee: ₹${res.registration_fee}, Subscription: ₹${res.subscription_fee}`);
-        setTimeout(() => setSuccessMsg(''), 5000);
       } else {
         setErrorMsg(res.message || 'Failed to update fee settings');
       }
@@ -329,7 +329,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
         setSuccessMsg(normalizedNote ? 'Private admin note saved.' : 'Private admin note removed.');
         setNoteApplication(null);
         setNoteDraft('');
-        setTimeout(() => setSuccessMsg(''), 3000);
       } else {
         setErrorMsg(res.message || 'Failed to save private admin note.');
       }
@@ -459,16 +458,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
 
       {/* Main Container */}
       <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {errorMsg && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-2xl text-[1.35rem] flex items-center gap-3 shadow-xs">
-            <AlertTriangleIcon size={18} className="text-red-600 shrink-0" />
-            <span className="font-medium">{errorMsg}</span>
-          </div>
-        )}
-        {successMsg && (
-          <div className="mb-6 p-4 bg-green-50 border border-green-200 text-green-700 rounded-2xl text-[1.35rem] flex items-center gap-3 shadow-xs">
-            <CheckCircleFilledIcon size={18} className="text-green-600 shrink-0" />
-            <span className="font-medium">{successMsg}</span>
+        {(errorMsg || successMsg) && (
+          <div className={`fixed inset-x-4 top-4 z-[10001] flex items-start gap-3 rounded-xl border p-4 text-[1.4rem] shadow-lg sm:left-auto sm:right-6 sm:w-[380px] ${errorMsg ? 'border-red-200 bg-red-50 text-red-800' : 'border-green-200 bg-green-50 text-green-800'}`}>
+            {errorMsg ? <AlertTriangleIcon size={19} className="shrink-0" /> : <CheckCircleFilledIcon size={19} className="shrink-0" />}
+            <span className="min-w-0 flex-1 break-words font-medium" role={errorMsg ? 'alert' : 'status'}>{errorMsg || successMsg}</span>
+            <button type="button" aria-label="Dismiss notification" onClick={() => { setErrorMsg(''); setSuccessMsg(''); }} className="shrink-0 rounded p-1 hover:bg-black/10">
+              <XIcon size={16} />
+            </button>
           </div>
         )}
 
@@ -686,8 +682,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
         ) : (
           /* Applications Table & Summary Stats */
           <div className="space-y-6">
+            <nav aria-label="Admin dashboard sections" className="sticky top-4 z-30 mx-auto flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl border border-gray-200 bg-white/95 p-1.5 shadow-lg backdrop-blur">
+              {dashboardTabs.map((tab) => (
+                <button key={tab.id} type="button" aria-pressed={activeTab === tab.id} onClick={() => setActiveTab(tab.id)}
+                  className={`shrink-0 whitespace-nowrap rounded-lg px-4 py-2.5 text-[1.35rem] font-bold transition-colors ${activeTab === tab.id ? 'bg-[#0445DA] text-white' : 'text-gray-700 hover:bg-gray-100'}`}>
+                  {tab.label}
+                </button>
+              ))}
+            </nav>
             {/* Uber Fleet Metric Tiles */}
-            {stats && (
+            {activeTab === 'applications' && stats && (
               <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
                 {/* 1. Total Applications */}
                 <div className="p-5 bg-white border border-gray-200/90 rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.03)] flex flex-col justify-between hover:border-gray-300 transition-all">
@@ -782,6 +786,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
             )}
 
             {/* Platform Dynamic Fee Configuration Card */}
+            {activeTab === 'fees' && (
             <div className="p-6 bg-white border border-gray-200/90 rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-gray-100 mb-5">
                 <div>
@@ -868,35 +873,58 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
               </form>
             </div>
 
+            )}
             {/* Website video configuration */}
+            {activeTab === 'content' && (
             <div className="p-6 bg-white border border-gray-200/90 rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
               <div className="pb-4 border-b border-gray-100 mb-5">
                 <span className="text-[1.15rem] font-bold uppercase tracking-wider text-[#0445DA]">Website Content</span>
-                <h3 className="mt-1 text-[1.8rem] font-black text-gray-950 tracking-tight">Homepage Video</h3>
-                <p className="text-[1.3rem] text-gray-500">Paste a YouTube, Vimeo, or direct video-file link. Leave it empty to hide the section.</p>
+                <h3 className="mt-1 text-[1.8rem] font-black text-gray-950 tracking-tight">Homepage Reels</h3>
+                <p className="text-[1.3rem] text-gray-500">Add YouTube, Vimeo, or direct video links in the order they should appear. Remove all links and save to hide the section.</p>
               </div>
-              <form onSubmit={handleSaveVideoSettings} className="flex flex-col gap-3 md:flex-row md:items-end">
-                <label className="block flex-1 text-[1.25rem] font-extrabold text-gray-800">
-                  Video link
-                  <input
-                    type="url"
-                    value={videoUrlInput}
-                    onChange={(e) => setVideoUrlInput(e.target.value)}
-                    placeholder="https://www.youtube.com/watch?v=..."
-                    className="mt-1.5 w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-[1.4rem] font-medium text-gray-950 focus:border-[#0445DA] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
-                  />
-                </label>
+              <form noValidate onSubmit={handleSaveVideoSettings} className="space-y-4">
+                {reelLinks.map((link, index) => (
+                  <div key={index} className="flex items-end gap-2">
+                    <label className="block min-w-0 flex-1 text-[1.25rem] font-extrabold text-gray-800">
+                      Reel {index + 1} link
+                      <input
+                        type="url"
+                        disabled={savingVideo}
+                        value={link}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          setReelLinks((links) => links.map((item, position) => position === index ? value : item));
+                        }}
+                        placeholder="https://www.youtube.com/shorts/..."
+                        className="mt-1.5 w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-[1.4rem] font-medium text-gray-950 focus:border-[#0445DA] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                      />
+                    </label>
+                    <button type="button" disabled={savingVideo} aria-label={`Remove reel ${index + 1}`}
+                      onClick={() => setReelLinks((links) => links.length === 1 ? [''] : links.filter((_, position) => position !== index))}
+                      className="rounded-xl border border-gray-300 px-3 py-3 font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-50">
+                      Remove
+                    </button>
+                  </div>
+                ))}
+                <div className="flex flex-wrap gap-3">
+                <button type="button" disabled={savingVideo} onClick={() => setReelLinks((links) => [...links, ''])}
+                  className="rounded-xl border border-blue-200 px-5 py-3 font-bold text-[#0445DA] hover:bg-blue-50 disabled:opacity-50">
+                  + Add Reel
+                </button>
                 <button
                   type="submit"
                   disabled={savingVideo}
                   className="rounded-xl bg-[#0445DA] px-6 py-3.5 text-[1.35rem] font-extrabold text-white transition hover:bg-[#0336aa] disabled:opacity-50"
                 >
-                  {savingVideo ? 'Saving...' : 'Save Video'}
+                  {savingVideo ? 'Saving...' : 'Save Reels'}
                 </button>
+                </div>
               </form>
             </div>
 
+            )}
             {/* Vehicle Loan Enquiries */}
+            {activeTab === 'loans' && (
             <section className="overflow-hidden rounded-2xl border border-blue-200/80 bg-white shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
               <div className="flex flex-col gap-2 border-b border-blue-100 bg-blue-50/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -933,7 +961,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
               </div>
             </section>
 
+            )}
             {/* Filter & Search Bar */}
+            {activeTab === 'applications' && (
+            <>
             <div className="p-4 bg-white border border-gray-200/90 rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.03)] space-y-3">
               <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
                 {/* Search Form */}
@@ -1203,6 +1234,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                 </table>
               </div>
             </div>
+            </>
+            )}
           </div>
         )}
       </main>

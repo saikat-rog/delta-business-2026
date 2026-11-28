@@ -14,6 +14,7 @@ function HomeIcon() {
 
 interface ProfilePageProps {
   onNavigate: (path: string) => void;
+  onSwitchAccount: () => void;
   view: '/profile' | '/earnings' | '/my-rides';
 }
 
@@ -29,7 +30,7 @@ const VEHICLE_NAMES: Record<string, string> = {
   'excavator-poclain': 'Excavator / Poclain',
 };
 
-export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, view }) => {
+export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, onSwitchAccount, view }) => {
   const phone = getStoredDriverPhone() || '';
   const [driver, setDriver] = useState<DriverData | null>(null);
   const [walletOpen, setWalletOpen] = useState(false);
@@ -112,7 +113,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, view }) =>
       <header className="border-b border-neutral-200 bg-white">
         <div className="max-w-[840px] mx-auto h-18 px-5 flex items-center justify-between gap-4">
           <img src="/logo2.png" alt="Smart Driver" className="h-10 sm:h-12 w-auto object-contain" />
-          <button type="button" onClick={() => onNavigate('/login')} className="rounded-full bg-blue-50 px-4 py-2 text-[1.3rem] font-semibold text-[#0445DA] hover:bg-blue-100 cursor-pointer">
+          <button type="button" onClick={onSwitchAccount} className="rounded-full bg-blue-50 px-4 py-2 text-[1.3rem] font-semibold text-[#0445DA] hover:bg-blue-100 cursor-pointer">
             Switch account
           </button>
         </div>
