@@ -85,6 +85,37 @@
   }
 }
 
+.demo-order {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 450ms ease, opacity 450ms ease, transform 450ms ease;
+}
+
+.demo-order-exiting {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.demo-order-exiting > div {
+  padding-bottom: 0;
+  transition: padding-bottom 450ms ease;
+}
+
+@starting-style {
+  .demo-order {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-order, .demo-order-exiting > div {
+    transition: none;
+  }
+}
+
 /* Hide scrollbars for slick sliders */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

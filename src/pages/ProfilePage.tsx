@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createCashfreePaymentOrder, fetchWalletBalance, getDriverStatusByPhone, getStoredDriverPhone, verifyCashfreePaymentOrder, type DriverData } from '../api/client';
 import { openCashfreeCheckout } from '../services/cashfree';
+import { DemoRideFeed } from '../components/DemoRideFeed';
 import { AlertTriangleIcon, CarIcon, ChevronRightIcon, FileTextIcon, GiftIcon, IndianRupeeIcon, StarIcon, UserIcon, WalletIcon, XIcon } from '../components/Icons';
 
 function HomeIcon() {
@@ -118,23 +119,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, view }) =>
       </header>
 
       {view === '/my-rides' ? (
-        <main className="mx-auto grid min-h-0 w-full max-w-[840px] flex-1 grid-rows-[auto_1fr] overflow-y-auto px-5 py-4">
+        <main className="mx-auto min-h-0 w-full max-w-[840px] flex-1 overflow-y-auto px-5 py-4">
           <h1 className="text-[2.8rem] font-bold tracking-tight">My rides</h1>
-          <section className="w-full max-w-[420px] place-self-center px-2 py-6 text-center">
-            <div className="mx-auto mb-4 grid size-28 place-items-center text-[#0445DA]">
-              <CarIcon size={72} aria-hidden="true" className={balance > 0 ? 'motion-safe:animate-bounce' : undefined} />
-            </div>
-            <h2 aria-live="polite" className="text-[2rem] font-semibold">
-              {balance > 0 ? 'Waiting for rides' : 'No rides yet'}
-            </h2>
-            {!(balance > 0) && (
-              <button type="button" onClick={() => setWalletOpen(true)}
-                className="mt-4 inline-flex items-center gap-2 cursor-pointer rounded-lg bg-[#0445DA] px-5 py-3 text-[1.4rem] font-semibold text-white hover:bg-[#0336aa]">
-                <WalletIcon size={18} aria-hidden="true" />
-                Recharge wallet to start earning
-              </button>
-            )}
-          </section>
+          <DemoRideFeed unlocked={balance > 0} onRecharge={() => setWalletOpen(true)} />
         </main>
       ) : view === '/earnings' ? (
         <main className="mx-auto grid min-h-0 w-full max-w-[840px] flex-1 grid-rows-[auto_auto_1fr] overflow-y-auto px-5 py-6">

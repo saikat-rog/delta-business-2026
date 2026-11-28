@@ -7,6 +7,7 @@ import { FootprintsAndNews } from '../components/FootprintsAndNews';
 import { FaqSection } from '../components/FaqSection';
 import { Footer } from '../components/Footer';
 import { DownloadAppSection } from '../components/DownloadAppSection';
+import { VideoSection } from '../components/VideoSection';
 
 interface HomePageProps {
   currentState: string;
@@ -59,6 +60,9 @@ export const HomePage: React.FC<HomePageProps> = ({
             />
           </div>
         </section>
+
+        {/* Admin-managed promotional video */}
+        <VideoSection />
 
         {/* Fleet Owners / Enterprise Vehicle Attachment */}
         <EnterpriseSection

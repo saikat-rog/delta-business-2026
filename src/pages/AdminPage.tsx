@@ -13,6 +13,8 @@ import {
   getAdminFeeSettings,
   getAdminLoanApplications,
   updateAdminFeeSettings,
+  getAdminVideoSettings,
+  updateAdminVideoSettings,
   type DriverData,
   type LoanApplication,
 } from '../api/client';
@@ -73,6 +75,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const [regFeeInput, setRegFeeInput] = useState<number>(3000);
   const [subFeeInput, setSubFeeInput] = useState<number>(2000);
   const [savingFees, setSavingFees] = useState<boolean>(false);
+  const [videoUrlInput, setVideoUrlInput] = useState<string>('');
+  const [savingVideo, setSavingVideo] = useState<boolean>(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -89,11 +93,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     try {
       setLoading(true);
       setErrorMsg('');
-      const [statsRes, appsRes, feesRes, loansRes] = await Promise.all([
+      const [statsRes, appsRes, feesRes, loansRes, videoRes] = await Promise.all([
         getAdminStats(),
         getAdminApplications(filterStatus, filterSearch, filterFee, filterSub, filterDocs),
         getAdminFeeSettings(),
         getAdminLoanApplications(),
+        getAdminVideoSettings(),
       ]);
 
       if (statsRes.success) setStats(statsRes.stats);
@@ -103,10 +108,40 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
         setRegFeeInput(feesRes.registration_fee || 3000);
         setSubFeeInput(feesRes.subscription_fee || 2000);
       }
+      if (videoRes.success) setVideoUrlInput(videoRes.video_url || '');
     } catch {
       setErrorMsg('Failed to load dashboard data');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSaveVideoSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setSuccessMsg('');
+    const value = videoUrlInput.trim();
+    if (value) {
+      try {
+        const parsed = new URL(value);
+        if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error();
+      } catch {
+        setErrorMsg('Please enter a valid http:// or https:// video link.');
+        return;
+      }
+    }
+
+    setSavingVideo(true);
+    try {
+      const res = await updateAdminVideoSettings(value);
+      if (!res.success) throw new Error(res.message || 'Failed to update video link.');
+      setVideoUrlInput(res.video_url || '');
+      setSuccessMsg(value ? 'Website video updated successfully.' : 'Website video section hidden.');
+      setTimeout(() => setSuccessMsg(''), 5000);
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Failed to update video link.');
+    } finally {
+      setSavingVideo(false);
     }
   };
 
@@ -830,6 +865,34 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
                     <span>{savingFees ? 'Saving...' : 'Save Fee Changes'}</span>
                   </button>
                 </div>
+              </form>
+            </div>
+
+            {/* Website video configuration */}
+            <div className="p-6 bg-white border border-gray-200/90 rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+              <div className="pb-4 border-b border-gray-100 mb-5">
+                <span className="text-[1.15rem] font-bold uppercase tracking-wider text-[#0445DA]">Website Content</span>
+                <h3 className="mt-1 text-[1.8rem] font-black text-gray-950 tracking-tight">Homepage Video</h3>
+                <p className="text-[1.3rem] text-gray-500">Paste a YouTube, Vimeo, or direct video-file link. Leave it empty to hide the section.</p>
+              </div>
+              <form onSubmit={handleSaveVideoSettings} className="flex flex-col gap-3 md:flex-row md:items-end">
+                <label className="block flex-1 text-[1.25rem] font-extrabold text-gray-800">
+                  Video link
+                  <input
+                    type="url"
+                    value={videoUrlInput}
+                    onChange={(e) => setVideoUrlInput(e.target.value)}
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    className="mt-1.5 w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-[1.4rem] font-medium text-gray-950 focus:border-[#0445DA] focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                  />
+                </label>
+                <button
+                  type="submit"
+                  disabled={savingVideo}
+                  className="rounded-xl bg-[#0445DA] px-6 py-3.5 text-[1.35rem] font-extrabold text-white transition hover:bg-[#0336aa] disabled:opacity-50"
+                >
+                  {savingVideo ? 'Saving...' : 'Save Video'}
+                </button>
               </form>
             </div>
 

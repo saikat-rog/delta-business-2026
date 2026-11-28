@@ -932,4 +932,41 @@ export async function updateAdminFeeSettings(fees: {
   return parseJsonResponse<FeeSettingsResponse>(res);
 }
 
+export interface VideoSettingsResponse {
+  success: boolean;
+  video_url: string;
+  message?: string;
+}
+
+export async function getPublicVideoSettings(): Promise<VideoSettingsResponse> {
+  try {
+    const res = await resilientFetch('/settings/video');
+    if (!res.ok) return { success: false, video_url: '' };
+    return await parseJsonResponse<VideoSettingsResponse>(res);
+  } catch {
+    return { success: false, video_url: '' };
+  }
+}
+
+export async function getAdminVideoSettings(): Promise<VideoSettingsResponse> {
+  const token = getAdminToken();
+  const res = await resilientFetch('/admin/settings/video', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return parseJsonResponse<VideoSettingsResponse>(res);
+}
+
+export async function updateAdminVideoSettings(videoUrl: string): Promise<VideoSettingsResponse> {
+  const token = getAdminToken();
+  const res = await resilientFetch('/admin/settings/video', {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ video_url: videoUrl }),
+  });
+  return parseJsonResponse<VideoSettingsResponse>(res);
+}
+
 
