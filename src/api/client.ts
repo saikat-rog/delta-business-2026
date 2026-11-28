@@ -153,6 +153,8 @@ export function removeAdminToken() {
   localStorage.removeItem('smart_driver_admin_token');
 }
 
+export const ADMIN_SESSION_EXPIRED = 'smart-driver:admin-session-expired';
+
 // Phone identifier helpers in localStorage
 export function getStoredDriverPhone(): string | null {
   return localStorage.getItem('smart_driver_phone');
@@ -269,6 +271,15 @@ async function resilientFetch(endpoint: string, options?: RequestInit): Promise<
   for (const url of urlsToTry) {
     try {
       const res = await fetch(url, options);
+      if (endpoint.startsWith('/admin/') && endpoint !== '/admin/login' && [401, 403].includes(res.status)) {
+        const authorization = new Headers(options?.headers).get('Authorization');
+        const token = getAdminToken();
+        if (token && authorization === `Bearer ${token}`) {
+          removeAdminToken();
+          window.dispatchEvent(new Event(ADMIN_SESSION_EXPIRED));
+        }
+        return res;
+      }
       const isJson = (res.headers.get('content-type') || '').includes('application/json');
 
       // If the response is OK or is a JSON error from Express API (like 400 Bad Request)
@@ -562,16 +573,6 @@ export async function loginAdmin(username: string, password: string) {
     });
     return await res.json();
   } catch {
-    // If backend offline, allow admin_test login locally
-    if (username === 'admin_test' || username === 'admin') {
-      const mockToken = 'mock_admin_token_' + Date.now();
-      return {
-        success: true,
-        message: 'Admin authenticated',
-        token: mockToken,
-        admin: { id: 1, username, name: 'Super Admin' },
-      };
-    }
     return { success: false, message: 'Could not connect to admin server' };
   }
 }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
+  ADMIN_SESSION_EXPIRED,
   loginAdmin,
   getAdminStats,
   getAdminApplications,
@@ -47,11 +48,22 @@ const dashboardTabs = [
   { id: 'content', label: 'Website Content' },
 ] as const;
 
+function isExpiredAdminToken(token: string): boolean {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const { exp } = JSON.parse(atob(payload));
+    return !Number.isFinite(exp) || Date.now() >= exp * 1000;
+  } catch {
+    return true;
+  }
+}
+
 export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
   const [activeTab, setActiveTab] = useState<(typeof dashboardTabs)[number]['id']>('applications');
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string>('');
 
   // Login inputs
@@ -88,6 +100,28 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    function promptForLogin() {
+      removeAdminToken();
+      setIsAdminLoggedIn(false);
+      setSelectedApp(null);
+      setNoteApplication(null);
+      setNoteDraft('');
+      setApplications([]);
+      setLoanApplications([]);
+      setStats(null);
+      setPassword('');
+      setSuccessMsg('');
+      setSessionExpired(true);
+      window.scrollTo({ top: 0 });
+    }
+    function checkExpiry() {
+      const token = getAdminToken();
+      if (token && isExpiredAdminToken(token)) promptForLogin();
+    }
+    window.addEventListener(ADMIN_SESSION_EXPIRED, promptForLogin);
+    document.addEventListener('visibilitychange', checkExpiry);
+    checkExpiry();
+    const clock = window.setInterval(checkExpiry, 1000);
     const token = getAdminToken();
     if (token) {
       setIsAdminLoggedIn(true);
@@ -95,9 +129,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
     } else {
       setIsAdminLoggedIn(false);
     }
+    return () => {
+      window.clearInterval(clock);
+      document.removeEventListener('visibilitychange', checkExpiry);
+      window.removeEventListener(ADMIN_SESSION_EXPIRED, promptForLogin);
+    };
   }, []);
 
   const loadDashboard = async () => {
+    const token = getAdminToken();
+    if (!token) return;
     try {
       setLoading(true);
       setErrorMsg('');
@@ -109,6 +150,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
         getAdminVideoSettings(),
       ]);
 
+      if (getAdminToken() !== token) return;
       if (statsRes.success) setStats(statsRes.stats);
       if (appsRes.success) setApplications(appsRes.applications || []);
       if (loansRes.success) setLoanApplications(loansRes.applications || []);
@@ -121,7 +163,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
         setReelLinks(links.length ? links : ['']);
       }
     } catch {
-      setErrorMsg('Failed to load dashboard data');
+      if (getAdminToken() === token) setErrorMsg('Failed to load dashboard data');
     } finally {
       setLoading(false);
     }
@@ -193,6 +235,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
 
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSessionExpired(false);
     setErrorMsg('');
     try {
       setLoading(true);
@@ -458,11 +501,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
 
       {/* Main Container */}
       <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {(errorMsg || successMsg) && (
+        {(sessionExpired || errorMsg || successMsg) && (
           <div className={`fixed inset-x-4 top-4 z-[10001] flex items-start gap-3 rounded-xl border p-4 text-[1.4rem] shadow-lg sm:left-auto sm:right-6 sm:w-[380px] ${errorMsg ? 'border-red-200 bg-red-50 text-red-800' : 'border-green-200 bg-green-50 text-green-800'}`}>
             {errorMsg ? <AlertTriangleIcon size={19} className="shrink-0" /> : <CheckCircleFilledIcon size={19} className="shrink-0" />}
-            <span className="min-w-0 flex-1 break-words font-medium" role={errorMsg ? 'alert' : 'status'}>{errorMsg || successMsg}</span>
-            <button type="button" aria-label="Dismiss notification" onClick={() => { setErrorMsg(''); setSuccessMsg(''); }} className="shrink-0 rounded p-1 hover:bg-black/10">
+            <span className="min-w-0 flex-1 break-words font-medium" role={sessionExpired || errorMsg ? 'alert' : 'status'}>{sessionExpired ? 'Your admin session expired. Please log in again.' : errorMsg || successMsg}</span>
+            <button type="button" aria-label="Dismiss notification" onClick={() => { setSessionExpired(false); setErrorMsg(''); setSuccessMsg(''); }} className="shrink-0 rounded p-1 hover:bg-black/10">
               <XIcon size={16} />
             </button>
           </div>
