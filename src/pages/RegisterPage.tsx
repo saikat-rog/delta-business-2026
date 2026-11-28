@@ -92,6 +92,12 @@ const VEHICLE_OPTIONS: VehicleOption[] = [
     image: '/vehicles/car.png',
   },
   {
+    id: 'travel-car',
+    name: 'Travel Car',
+    capacity: 'Passenger Travel',
+    image: '/vehicles/travel-car.jpg',
+  },
+  {
     id: 'jcb',
     name: 'JCB',
     capacity: 'Loading & Heavy Projects',

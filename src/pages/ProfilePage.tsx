@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createCashfreePaymentOrder, fetchWalletBalance, getDriverStatusByPhone, getStoredDriverPhone, verifyCashfreePaymentOrder, type DriverData } from '../api/client';
 import { openCashfreeCheckout } from '../services/cashfree';
+import { detectUserCity } from '../utils/cityDetection';
 import { DemoRideFeed } from '../components/DemoRideFeed';
 import { AlertTriangleIcon, CarIcon, ChevronRightIcon, FileTextIcon, GiftIcon, IndianRupeeIcon, StarIcon, UserIcon, WalletIcon, XIcon } from '../components/Icons';
 
@@ -28,11 +29,24 @@ const VEHICLE_NAMES: Record<string, string> = {
   'car-commercial': 'Commercial Car',
   jcb: 'JCB',
   'excavator-poclain': 'Excavator / Poclain',
+  'travel-car': 'Travel Car',
 };
 
 export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, onSwitchAccount, view }) => {
   const phone = getStoredDriverPhone() || '';
   const [driver, setDriver] = useState<DriverData | null>(null);
+  const [detectedCity, setDetectedCity] = useState<string | null>(null);
+  const profileCity = driver?.city?.trim();
+  const mapCity = profileCity || detectedCity;
+
+  useEffect(() => {
+    if (view !== '/profile' || profileCity) return;
+    let active = true;
+    void detectUserCity().then((city) => {
+      if (active) setDetectedCity(city);
+    });
+    return () => { active = false; };
+  }, [view, profileCity]);
   const [walletOpen, setWalletOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [recharging, setRecharging] = useState<number | null>(null);
@@ -109,9 +123,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, onSwitchAc
   ];
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-white text-neutral-950">
+    <div className="flex h-dvh flex-col overflow-hidden bg-white text-neutral-950 lg:bg-slate-50">
       <header className="border-b border-neutral-200 bg-white">
-        <div className="max-w-[840px] mx-auto h-18 px-5 flex items-center justify-between gap-4">
+        <div className="max-w-[840px] mx-auto h-18 px-5 flex items-center justify-between gap-4 lg:h-20 lg:max-w-[1360px] lg:px-8">
           <img src="/logo2.png" alt="Smart Driver" className="h-10 sm:h-12 w-auto object-contain" />
           <button type="button" onClick={onSwitchAccount} className="rounded-full bg-blue-50 px-4 py-2 text-[1.3rem] font-semibold text-[#0445DA] hover:bg-blue-100 cursor-pointer">
             Switch account
@@ -140,13 +154,13 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, onSwitchAc
           </div>
         </main>
       ) : (
-      <main className="flex min-h-0 w-full max-w-[900px] flex-1 flex-col gap-4 overflow-y-auto px-4 py-5 sm:gap-5 sm:py-5 mx-auto">
-        <section className="flex shrink-0 flex-wrap items-center gap-4">
-          <span className="size-24 shrink-0 rounded-full border-2 border-[#0445DA] bg-blue-50 text-[#0445DA] grid place-items-center">
-            <UserIcon size={38} aria-hidden="true" />
+      <main className="mx-auto flex min-h-0 w-full max-w-[900px] flex-1 flex-col gap-4 overflow-y-auto px-4 py-5 sm:gap-5 sm:py-5 lg:grid lg:max-w-[1360px] lg:grid-cols-[minmax(370px,0.9fr)_minmax(0,1.35fr)] lg:grid-rows-[repeat(5,auto)] lg:content-start lg:gap-5 lg:px-8 lg:py-8">
+        <section className="flex shrink-0 flex-wrap items-center gap-4 lg:col-start-1 lg:row-start-1 lg:gap-3 lg:rounded-2xl lg:border lg:border-neutral-200 lg:bg-white lg:p-4">
+          <span className="size-24 shrink-0 rounded-full border-2 border-[#0445DA] bg-blue-50 text-[#0445DA] grid place-items-center lg:size-16">
+            <UserIcon size={38} className="lg:size-7" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <h1 className="text-[2.7rem] sm:text-[3.4rem] font-bold tracking-tight leading-tight break-words text-[#072564]">{name}</h1>
+            <h1 className="text-[2.7rem] sm:text-[3.4rem] font-bold tracking-tight leading-tight break-words text-[#072564] lg:text-[2.2rem]">{name}</h1>
             <p className="mt-1 flex items-center gap-2 text-[1.55rem] text-[#072564]"><CarIcon size={16} aria-hidden="true" />{vehicle}</p>
             <p className="mt-1 flex items-center gap-2 text-[1.35rem] text-[#072564]"><StarIcon size={15} className="text-amber-500" aria-hidden="true" />0.0</p>
           </div>
@@ -157,7 +171,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, onSwitchAc
         </section>
 
         <button type="button" onClick={() => setWalletOpen(true)}
-          className="flex w-full shrink-0 cursor-pointer items-center gap-3 rounded-2xl bg-gradient-to-b from-[#0875ef] to-[#063da4] px-4 py-4 text-left text-white shadow-sm hover:brightness-105 sm:px-6">
+          className="flex w-full shrink-0 cursor-pointer items-center gap-3 rounded-2xl bg-gradient-to-b from-[#0875ef] to-[#063da4] px-4 py-4 text-left text-white shadow-sm hover:brightness-105 sm:px-6 lg:col-start-1 lg:row-start-2">
           <WalletIcon size={44} className="shrink-0" aria-hidden="true" />
           <span className="flex-1 text-[2.1rem] font-bold leading-tight sm:text-[2.4rem]">
             {balance > 0 ? 'Recharge Wallet' : 'Add Fund for Start Earning'}
@@ -167,7 +181,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, onSwitchAc
           </span>
         </button>
 
-        <section aria-label="Driver activity" className="grid shrink-0 grid-cols-2 gap-2 sm:gap-3">
+        <section aria-label="Driver activity" className="grid shrink-0 grid-cols-2 gap-2 sm:gap-3 lg:col-start-1 lg:row-start-3">
           {stats.map(({ Icon, label, value }, index) => (
             <button key={label} type="button" disabled={index !== 1} onClick={() => setWalletOpen(true)}
               className="flex items-center gap-2 rounded-xl border border-neutral-100 bg-white p-3 text-left shadow-sm enabled:hover:bg-blue-50 enabled:cursor-pointer sm:p-3">
@@ -184,36 +198,36 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, onSwitchAc
           ))}
         </section>
 
-        <section aria-label="Service area" className="relative min-h-48 flex-1 overflow-hidden rounded-xl border border-neutral-200 bg-blue-50">
+        <section aria-label={mapCity ? `${mapCity} service area` : 'City map'} className="relative min-h-48 flex-1 overflow-hidden rounded-xl border border-neutral-200 bg-blue-50 lg:col-start-2 lg:row-start-1 lg:row-span-5 lg:rounded-2xl lg:shadow-sm">
+          {mapCity ? (
           <iframe
-            title="Kolkata service area on Google Maps"
-            src="https://maps.google.com/maps?q=Kolkata%2C%20West%20Bengal&t=m&z=12&output=embed"
+            title={`${mapCity} service area on Google Maps`}
+            src={`https://maps.google.com/maps?q=${encodeURIComponent(`${mapCity}, India`)}&t=m&z=12&output=embed`}
             loading="lazy"
-            tabIndex={-1}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 -top-[76px] h-[calc(100%+76px)] w-full border-0"
+            className="absolute inset-0 h-full w-full border-0"
           />
+          ) : <p className="grid min-h-48 place-items-center text-neutral-600 lg:h-full">City map unavailable until a city is found.</p>}
         </section>
         <button type="button" onClick={() => onNavigate('/my-rides')}
-          className="grid w-full shrink-0 cursor-pointer grid-cols-[auto_1fr_auto] items-center gap-2 rounded-[2.4rem] bg-gradient-to-b from-[#086aff] via-[#0445DA] to-[#052b8b] px-3 py-3 text-white shadow-md hover:brightness-105 sm:gap-5 sm:px-6">
+          className="grid w-full shrink-0 cursor-pointer grid-cols-[auto_1fr_auto] items-center gap-2 rounded-[2.4rem] bg-gradient-to-b from-[#086aff] via-[#0445DA] to-[#052b8b] px-3 py-3 text-white shadow-md hover:brightness-105 sm:gap-5 sm:px-6 lg:col-start-1 lg:row-start-4">
           <svg viewBox="0 0 48 40" fill="none" className="size-16 sm:size-20" aria-hidden="true">
             <path d="M9 18l4-10a5 5 0 0 1 5-3h12a5 5 0 0 1 5 3l4 10M7 16H4m37 0h3" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
             <path fill="currentColor" d="M10 17h28a6 6 0 0 1 6 6v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2H12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V23a6 6 0 0 1 6-6Z" />
             <path d="m9 23 7 2m23-2-7 2m-12 3h8" stroke="#0445DA" strokeWidth="3" strokeLinecap="round" />
           </svg>
-          <span className="text-center text-[clamp(1.35rem,4.25vw,2.8rem)] font-black leading-tight">SELECT 1 OF 10 RIDE</span>
+          <span className="text-center text-[clamp(1.35rem,4.25vw,2.8rem)] font-black leading-tight lg:text-[2.1rem]">SELECT 1 OF 10 RIDE</span>
           <span className="grid size-9 place-items-center rounded-full bg-white text-[#0445DA] sm:size-13">
             <ChevronRightIcon aria-hidden="true" size={24} strokeWidth={4} />
           </span>
         </button>
-        <section className="flex shrink-0 items-center gap-2 rounded-[1.8rem] border border-red-200 bg-[#fff0f1] px-3 py-4 sm:gap-4 sm:px-5">
+        <section className="flex shrink-0 items-center gap-2 rounded-[1.8rem] border border-red-200 bg-[#fff0f1] px-3 py-4 sm:gap-4 sm:px-5 lg:col-start-1 lg:row-start-5 lg:gap-3">
           <AlertTriangleIcon className="size-11 shrink-0 fill-[#e0000b] stroke-white sm:size-16" aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <h2 className="text-[clamp(1.4rem,4vw,2.4rem)] font-bold leading-tight text-[#d6000a]">Need Emergency Help?</h2>
-            <p className="mt-0.5 text-[clamp(1.1rem,3.1vw,1.7rem)] font-semibold leading-tight text-[#072564]">Accident or Vehicle Breakdown?</p>
+            <h2 className="text-[clamp(1.4rem,4vw,2.4rem)] font-bold leading-tight text-[#d6000a] lg:text-[1.8rem]">Need Emergency Help?</h2>
+            <p className="mt-0.5 text-[clamp(1.1rem,3.1vw,1.7rem)] font-semibold leading-tight text-[#072564] lg:text-[1.35rem]">Accident or Vehicle Breakdown?</p>
           </div>
           <div className="flex shrink-0 items-center gap-2 border-l border-red-500 pl-2 sm:gap-4 sm:pl-4">
-            <svg viewBox="0 0 24 24" className="size-7 shrink-0 text-[#07368d] sm:size-11" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="size-7 shrink-0 text-[#07368d] sm:size-11 lg:hidden" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="m3 3 3 1 1 3-2 2-3-1-1-3zM7 8l4 4m5 3 5 5-2 2-5-5" />
               <path d="M21 3a5 5 0 0 1-6 7L5 21a2 2 0 0 1-3-3l11-10a5 5 0 0 1 5-6l-2 3 2 2z" />
             </svg>
@@ -224,16 +238,16 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate, onSwitchAc
       )}
 
       <nav aria-label="Driver navigation" className="shrink-0 bg-white border-t border-neutral-200 z-30 pb-[env(safe-area-inset-bottom)]">
-        <div className="max-w-[840px] mx-auto grid grid-cols-4">
-          <a href="/" onClick={(event) => { event.preventDefault(); onNavigate('/'); }}
-            className="flex flex-col items-center justify-center gap-1 py-3 text-[1.2rem] font-medium text-neutral-700 hover:bg-blue-50 hover:text-[#0445DA]">
+        <div className="max-w-[840px] mx-auto grid grid-cols-3">
+          <button type="button" onClick={() => view !== '/profile' && onNavigate('/profile')}
+            aria-current={view === '/profile' ? 'page' : undefined}
+            className="flex flex-col items-center justify-center gap-1 py-3 text-[1.2rem] text-neutral-500 hover:bg-blue-50 hover:text-[#0445DA] aria-[current=page]:text-[#0445DA] aria-[current=page]:font-bold">
             <HomeIcon />
             Home
-          </a>
+          </button>
           {[
             { label: 'My rides', Icon: CarIcon, path: '/my-rides' },
             { label: 'Earnings', Icon: IndianRupeeIcon, path: '/earnings' },
-            { label: 'Profile', Icon: UserIcon, path: '/profile' },
           ].map(({ label, Icon, path }) => (
             <button key={label} type="button" onClick={() => path !== view && onNavigate(path)}
               aria-current={path === view ? 'page' : undefined}

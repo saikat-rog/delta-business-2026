@@ -89,6 +89,8 @@ export const StatusDetailsPage: React.FC<StatusDetailsPageProps> = ({ onNavigate
         return 'JCB';
       case 'excavator-poclain':
         return 'Excavator / Poclain';
+      case 'travel-car':
+        return 'Travel Car';
       case '3-wheeler':
         return '3 Wheeler Auto Cargo';
       case 'pickup-8ft':
@@ -126,6 +128,8 @@ export const StatusDetailsPage: React.FC<StatusDetailsPageProps> = ({ onNavigate
         return '/vehicles/bike.png';
       case 'tata-407':
         return '/vehicles/truck.png';
+      case 'travel-car':
+        return '/vehicles/travel-car.jpg';
       case 'car-commercial':
       case 'car':
         return '/vehicles/car.png';

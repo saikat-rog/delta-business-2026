@@ -392,6 +392,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
         return 'JCB';
       case 'excavator-poclain':
         return 'Excavator / Poclain';
+      case 'travel-car':
+        return 'Travel Car';
       case '3-wheeler':
         return '3-Wheeler Auto';
       case 'pickup-8ft':

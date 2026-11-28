@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 
 const rides = [
-  { route: 'Sector 17 → Industrial Area', fare: 320, seconds: 12 },
-  { route: 'Mohali → Zirakpur', fare: 460, seconds: 16 },
-  { route: 'Panchkula → Manimajra', fare: 240, seconds: 9 },
-  { route: 'Kharar → Sector 43', fare: 390, seconds: 14 },
+  { route: 'Sector 17 → Industrial Area', seconds: 12 },
+  { route: 'Mohali → Zirakpur', seconds: 16 },
+  { route: 'Panchkula → Manimajra', seconds: 9 },
+  { route: 'Kharar → Sector 43', seconds: 14 },
 ];
 
-type DemoOrder = (typeof rides)[number] & { id: number; expiresAt: number };
+type DemoOrder = (typeof rides)[number] & { id: number; expiresAt: number; fare: number };
 
 export function DemoRideFeed({ unlocked, onRecharge }: { unlocked: boolean; onRecharge: () => void }) {
   const [orders, setOrders] = useState<DemoOrder[]>([]);
@@ -22,7 +22,8 @@ export function DemoRideFeed({ unlocked, onRecharge }: { unlocked: boolean; onRe
     function arrive() {
       const time = Date.now();
       const sample = rides[Math.floor(Math.random() * rides.length)];
-      const order = { ...sample, id: id++, expiresAt: time + sample.seconds * 1000 };
+      const fare = 100 + Math.floor(Math.random() * 501);
+      const order = { ...sample, id: id++, expiresAt: time + sample.seconds * 1000, fare };
       setOrders((current) => [order, ...current]);
       setNow(time);
       burstRemaining--;
@@ -45,7 +46,7 @@ export function DemoRideFeed({ unlocked, onRecharge }: { unlocked: boolean; onRe
   return (
     <section aria-labelledby="demo-rides-title" className="mt-5">
       <div className="relative min-h-[230px]">
-        <div inert={!unlocked} className={unlocked ? '' : 'pointer-events-none select-none blur-md'}>
+        <div inert={!unlocked} className={unlocked ? '' : 'pointer-events-none select-none blur-[2px]'}>
           {orders.map((order) => {
             const ride = { ...order, remaining: Math.ceil((order.expiresAt - now) / 1000) };
             return (
@@ -53,11 +54,11 @@ export function DemoRideFeed({ unlocked, onRecharge }: { unlocked: boolean; onRe
             <div className="min-h-0 overflow-hidden pb-3">
             <article key={ride.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-4">
               <div>
-                <h3 className="font-bold">{unlocked ? ride.route : 'Sample pickup → Sample drop-off'}</h3>
+                <h3 className="font-bold">{ride.route}</h3>
                 <p className="text-neutral-600">{ride.remaining > 0 ? `Expires in ${ride.remaining}s` : 'Auto-declined'}</p>
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-[1.7rem] font-bold">{unlocked ? `₹${ride.fare}` : '₹•••'}</span>
+                <span className={`text-[1.7rem] font-bold ${unlocked ? '' : 'blur-[6px]'}`}>₹{ride.fare}</span>
                 <button type="button" disabled={!unlocked || ride.remaining <= 0 || trying !== null}
                   onClick={() => setTrying(ride.id)} className="rounded-lg bg-[#0445DA] px-4 py-2 font-semibold text-white disabled:opacity-50">
                   Accept
