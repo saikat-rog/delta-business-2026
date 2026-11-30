@@ -43,7 +43,7 @@ interface AdminPageProps {
 
 const dashboardTabs = [
   { id: 'applications', label: 'Driver Applications' },
-  { id: 'loans', label: 'Loan Applications' },
+  { id: 'loans', label: ' Applications' },
   { id: 'fees', label: 'Fee Settings' },
   { id: 'content', label: 'Website Content' },
 ] as const;
@@ -968,12 +968,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
             </div>
 
             )}
-            {/* Vehicle Loan Enquiries */}
+            {/* Vehicle  Enquiries */}
             {activeTab === 'loans' && (
             <section className="overflow-hidden rounded-2xl border border-blue-200/80 bg-white shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
               <div className="flex flex-col gap-2 border-b border-blue-100 bg-blue-50/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h3 className="text-[1.8rem] font-black text-gray-950">Vehicle Loan Applications</h3>
+                  <h3 className="text-[1.8rem] font-black text-gray-950">Vehicle  Applications</h3>
                   <p className="text-[1.25rem] text-gray-500">Enquiries submitted from the Apply Vehicle Finance option in the website header.</p>
                 </div>
                 <span className="w-fit rounded-full bg-[#0445DA] px-3 py-1 text-[1.2rem] font-extrabold text-white">

@@ -90,7 +90,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => setIsLoanModalOpen(true)}
               className="px-4 py-2.5 rounded-xl border-2 border-[#0445DA] text-[#0445DA] text-[1.35rem] font-extrabold hover:bg-blue-50 transition-all cursor-pointer"
             >
-              Apply for Vehicle Loan
+              Apply for Vehicle 
             </button>
 
             {/* Primary CTA */}
@@ -110,7 +110,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => setIsLoanModalOpen(true)}
               className="px-3.5 py-2 rounded-xl bg-[#0445DA] text-white text-[1.2rem] font-extrabold hover:bg-[#0336aa] active:scale-[0.98] transition-all cursor-pointer shadow-sm"
             >
-              Apply for Vehicle Loan
+              Apply for Vehicle 
             </button>
             <button
               type="button"
@@ -188,7 +188,7 @@ export const Header: React.FC<HeaderProps> = ({
                     }}
                     className="w-full py-3.5 px-4 rounded-xl border-2 border-[#0445DA] text-[#0445DA] text-[1.45rem] font-extrabold text-center cursor-pointer flex items-center justify-center gap-2 mb-3"
                   >
-                    <span>Apply for Vehicle Loan</span>
+                    <span>Apply for Vehicle </span>
                     <ArrowRightIcon size={18} />
                   </button>
 
